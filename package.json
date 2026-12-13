@@ -1,0 +1,9 @@
+{
+  "name": "fforfilms-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fforfilms Shorts editor: Red, Black and Dual Palette styles, rendered in the browser, Groq for transcription and AI planning",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
