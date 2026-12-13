@@ -55,7 +55,7 @@ export function trackAt(S, t, who = 'prim') {
 function drawVideo(c, S, box, z, fx, fy, filter, py = 0.5) {
   if (!S.vid || !S.vw) { c.fillStyle = '#222'; c.fillRect(box.x, box.y, box.w, box.h); return; }
   const [sx, sy, sw, sh] = cropRect(S.vw, S.vh, box.w, box.h, z, fx, fy, videoBase(S), py);
-  c.save(); c.filter = filter || 'none';
+  c.save(); c.filter = S.lite ? 'none' : (filter || 'none');
   try { c.drawImage(S.vid, sx, sy, sw, sh, box.x, box.y, box.w, box.h); } catch (e) {}
   c.restore();
 }

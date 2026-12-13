@@ -125,6 +125,7 @@
   <section class="viewer">
     <div class="phoneWrap" id="phoneWrap">
       <div class="phone" id="phone">
+        <video id="vid" class="srcVid" playsinline webkit-playsinline preload="auto"></video>
         <canvas id="cv" width="1080" height="1920"></canvas>
         <label class="drop" id="drop">
           <input type="file" id="videoIn" accept="video/*" hidden>
@@ -379,7 +380,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<video id="vid" playsinline preload="auto" hidden></video>
 <script type="module" src="app.js"></script>
 </body>
 </html>

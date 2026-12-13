@@ -41,8 +41,11 @@ async function busy(btn, fn) {
 // ---------------- drawing ----------------
 let drawQueued = false;
 function requestDraw() { if (drawQueued) return; drawQueued = true; requestAnimationFrame(() => { drawQueued = false; draw(); }); }
+let slowFrames = 0;
 function draw() {
+  const t0 = performance.now();
   renderFrame(ctx, S, T);
+  if (!S.lite && playing) { if (performance.now() - t0 > 28) { if (++slowFrames > 15) { S.lite = true; console.info('Lite drawing on: device is slow'); } } else slowFrames = Math.max(0, slowFrames - 1); }
   $('#tCur').textContent = fmt(T);
   const tot = totalDuration(S);
   $('#scrub').value = tot ? Math.round(T / tot * 1000) : 0;
@@ -127,10 +130,15 @@ async function play() {
   const total = totalDuration(S), clip = clipDuration(S);
   if (T >= total - .05) T = 0;
   playing = true; setIcon();
-  if (T < clip) { await seekVideo(T); try { await vid.play(); } catch (e) { toast('Tap play again to allow sound', true); playing = false; setIcon(); return; } }
+  if (T < clip) {
+    await seekVideo(T);
+    try { await vid.play(); }
+    catch (e) { console.warn(e); toast('The browser blocked playback. Tap play again.', true); playing = false; setIcon(); return false; }
+  }
   else vStart = performance.now() - (T - clip) * 1000;
   startBgm(T);
   loop();
+  return true;
 }
 function pause() {
   playing = false; setIcon(); vid.pause(); stopBgm();
@@ -169,7 +177,7 @@ async function loadVideo(file) {
   if (vid.src) URL.revokeObjectURL(vid.src);
   vid.src = URL.createObjectURL(file);
   await new Promise((res, rej) => { vid.onloadedmetadata = res; vid.onerror = () => rej(new Error('This browser cannot play that video. Try an MP4 (H.264).')); });
-  S.vid = vid; S.file = file; S.vw = vid.videoWidth; S.vh = vid.videoHeight; S.dur = vid.duration;
+  S.vid = vid; S.file = file; S.lite = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900; S.vw = vid.videoWidth; S.vh = vid.videoHeight; S.dur = vid.duration;
   S.trimIn = 0; S.trimOut = r2(vid.duration);
   $('#trimIn').value = 0; $('#trimOut').value = S.trimOut;
   $('#drop').classList.add('hide');
@@ -564,12 +572,31 @@ async function runRender(onP) {
   recDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: +$('#quality').value * 1e6, audioBitsPerSecond: 192000 });
   const chunks = []; rec.ondataavailable = ev => ev.data.size && chunks.push(ev.data);
-  T = 0; await seekVideo(0); draw();
+  T = 0; await seekVideo(0);
+  if (vid.readyState < 2) await new Promise(res => { const ok = () => { vid.removeEventListener('loadeddata', ok); res(); }; vid.addEventListener('loadeddata', ok); vid.load(); setTimeout(ok, 4000); });
+  draw();
   const t0 = performance.now();
   const tick = setInterval(() => { const p = T / total, el = (performance.now() - t0) / 1000; onP?.(p, `Rendering ${Math.round(p * 100)}% · ${Math.max(0, Math.round(el / Math.max(p, .01) - el))}s left`); }, 250);
   const stopped = new Promise(res => rec.onstop = res);
-  await new Promise(res => { onEnded = res; rec.start(250); play.allow = true; play(); });
-  onEnded = null; play.allow = false;
+  let watchdog;
+  const finished = new Promise((res, rej) => {
+    onEnded = res; rec.start(250); play.allow = true;
+    play().then(ok => { if (ok === false) rej(new Error('The phone blocked video playback. Tap Render video again.')); });
+    // stop if the video does not move for 8 seconds
+    let lastT = -1, still = 0;
+    watchdog = setInterval(() => {
+      if (T > lastT + 0.01) { lastT = T; still = 0; return; }
+      if (++still >= 8) rej(new Error('The video is not playing in this browser, so nothing can be recorded. Try Chrome on a computer, or a shorter / MP4 (H.264) clip.'));
+    }, 1000);
+  });
+  try { await finished; }
+  catch (err) {
+    clearInterval(watchdog); clearInterval(tick); onEnded = null; play.allow = false;
+    pause(); try { rec.stop(); } catch {} exporting = false;
+    stream.getVideoTracks().forEach(t => t.stop());
+    throw err;
+  }
+  clearInterval(watchdog); onEnded = null; play.allow = false;
   await new Promise(r => setTimeout(r, 300)); rec.stop(); await stopped;
   clearInterval(tick); exporting = false;
   stream.getVideoTracks().forEach(t => t.stop());
@@ -583,7 +610,8 @@ async function runRender(onP) {
   return { url, ext, html, h264: mime.includes('avc1') };
 }
 $('#render').onclick = e => busy(e.currentTarget, async () => {
-  await runRender((p, t) => prog('#rdProg', p, t)); prog('#rdProg', 1, 'Done');
+  try { await runRender((p, t) => prog('#rdProg', p, t)); prog('#rdProg', 1, 'Done'); }
+  catch (err) { prog('#rdProg', 0, 'Stopped: ' + (err.message || err)); throw err; }
 });
 
 // ---------------- project save / load ----------------
