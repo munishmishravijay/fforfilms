@@ -5,18 +5,17 @@ It renders 1080x1920 video in the browser. Groq handles transcription (Whisper) 
 
 The site needs internet access to cdn.jsdelivr.net, storage.googleapis.com and staticimgly.com (face and cut-out models) and to Google Fonts.
 
-## Host it on GitHub (free)
-1. On github.com, create a new repository, e.g. `fforfilms-studio` (Public, so Pages is free).
-2. Click **uploading an existing file** and drag in everything inside this folder, including the `.github` folder. Commit to `main`.
-   (If `.github` doesn't upload by drag, create the file `.github/workflows/pages.yml` with **Add file > Create new file** and paste its contents.)
-3. Open **Settings > Pages**. Under *Build and deployment*, set **Source: GitHub Actions**.
-4. Open the **Actions** tab and wait for "Deploy to GitHub Pages" to turn green (about 1 minute).
-   The site is at `https://YOUR-USERNAME.github.io/fforfilms-studio/`
-5. Open the site, click **Settings**, paste your Groq key (`gsk_...`) and save. The key stays only in your browser, never in the repo.
+## Host it on GitHub Pages (free)
+1. Unzip the download. Open the `fforfilms-studio` folder.
+2. On github.com create a new **Public** repository, e.g. `fforfilms-studio`.
+3. Click **uploading an existing file**. Select **all files inside** the folder (index.html, app.js, engine.js, ai.js, track.js, styles.css, server.js, package.json, README.md and the `api` folder) and drag them in. `index.html` must be at the top level of the repo, not inside another folder. Commit to `main`.
+4. **Settings > Pages > Build and deployment**: Source **Deploy from a branch**, Branch **main**, folder **/ (root)**, Save.
+5. Wait 1-2 minutes, then open `https://YOUR-USERNAME.github.io/fforfilms-studio/`
+6. On the site, paste your Groq key (`gsk_...`) in the **Groq API key** box at the top of the start page and press **Save key**. It is stored only on that device's browser, never in the repo. Each phone or computer you use needs the key once; **Change** and **Remove** are next to it.
 
-Never put your Groq key in any file you upload to GitHub. `.gitignore` already keeps `.env` out.
+Never upload your Groq key or a `.env` file to GitHub.
 
-**If AI calls fail on GitHub Pages** (for example, the browser blocks the call to Groq): import the same GitHub repo into **Vercel** (vercel.com > Add New Project > pick the repo > Deploy), add `GROQ_API_KEY` under Environment Variables, and use the Vercel link. That runs the included backend, so you don't need the key in Settings.
+**If AI calls fail on GitHub Pages**: import the same repo into **Vercel** (Add New Project > pick the repo > Deploy), add `GROQ_API_KEY` under Environment Variables, and use the Vercel link. That runs the included backend.
 
 ## Run it on your computer
 1. Install Node.js 18 or newer.
@@ -24,11 +23,11 @@ Never put your Groq key in any file you upload to GitHub. `.gitignore` already k
 3. In this folder run: `node server.js`
 4. Open http://localhost:3000 in **Chrome or Edge on a computer**.
 
-The server needs no npm packages. It serves `public/` and passes `/api/transcribe` and `/api/chat` to Groq, so your key never reaches the browser.
+The server needs no npm packages. It serves the site files and passes `/api/transcribe` and `/api/chat` to Groq, so your key never reaches the browser.
 
 ## Put it online
 - **Render / Railway / any VPS**: start command `node server.js`, add the environment variable `GROQ_API_KEY`.
-- **Vercel**: import the folder as a project (framework "Other"). The `api/` functions run as serverless routes and `public/` is served as the site. Add `GROQ_API_KEY` in Project Settings > Environment Variables. Vercel limits uploads to 4.5 MB per request; the app sends 60-second 16 kHz WAV pieces (about 1.9 MB each), so this is fine.
+- **Vercel**: import the folder as a project (framework "Other"). The `api/` functions run as serverless routes and the root files are served as the site. Add `GROQ_API_KEY` in Project Settings > Environment Variables. Vercel limits uploads to 4.5 MB per request; the app sends 60-second 16 kHz WAV pieces (about 1.9 MB each), so this is fine.
 - To host the page and the API on different domains, open **Settings** in the app and enter the backend URL.
 
 ## Autopilot (the normal way)
@@ -69,8 +68,8 @@ Space = play/pause, left/right arrows = 1 second back/forward. Save project / lo
 ## Files
 - `server.js`: static server plus Groq proxy
 - `api/`: the same proxy as Vercel functions
-- `public/index.html`, `styles.css`: the 3D interface
-- `public/track.js`: face tracking and camera-cut detection
-- `public/engine.js`: frame renderer for all three styles (all layout numbers come from the house style)
-- `public/ai.js`: Groq calls, audio chunking, subtitle chunking, edit planner, SEO
-- `public/app.js`: Autopilot pipeline, preview, timeline, editors, audio mix with BGM ducking, export
+- `index.html`, `styles.css`: the 3D interface
+- `track.js`: face tracking and camera-cut detection
+- `engine.js`: frame renderer for all three styles (all layout numbers come from the house style)
+- `ai.js`: Groq calls, audio chunking, subtitle chunking, edit planner, SEO
+- `app.js`: Autopilot pipeline, preview, timeline, editors, audio mix with BGM ducking, export

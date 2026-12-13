@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fforfilms Studio</title>
+<meta name="description" content="Fforfilms Shorts autopilot and editor: turn an interview clip into a Red, Black or Dual Palette style vertical Short with subtitles, zooms, cutaways, BGM and SEO.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23e3122a%22/%3E%3Ctext x=%2232%22 y=%2248%22 font-size=%2244%22 font-family=%22Impact,sans-serif%22 text-anchor=%22middle%22 fill=%22white%22%3EF%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cinzel:wght@700;900&family=Playfair+Display:wght@900&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="bg3d" aria-hidden="true">
+  <div class="sky"></div>
+  <div class="floor"></div>
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <div class="strip s1"></div><div class="strip s2"></div>
+</div>
+
+
+<section class="auto" id="auto">
+<div class="bg3d" aria-hidden="true">
+  <div class="sky"></div>
+  <div class="floor"></div>
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <div class="strip s1"></div><div class="strip s2"></div>
+</div>
+  <div class="autoTop">
+    <div class="logo"><span class="mark">F</span><span class="word">Fforfilms<em>Studio</em></span></div>
+    <div class="status" id="status2"><i></i><span>Checking AI…</span></div>
+    <button class="btn ghost" id="aSettings">Settings</button>
+    <button class="btn ghost" id="toEditor">Manual editor</button>
+  </div>
+
+  <div class="scr on" data-s="upload">
+    <h1 class="big3d">Drop the clip.<br>Pick a style.<br><span>Get the Short.</span></h1>
+    <p class="lead">Give the interview and your photos. It asks the style, then does the whole edit: crop, face framing, trim, subtitles, zooms, cutaways, music, render, title, description and captions.</p>
+    <div class="keyBox" id="keyBox">
+      <div class="keyEdit" id="keyEdit">
+        <label for="aKey">Groq API key <span class="hint">Saved only on this device. Get one free at console.groq.com/keys</span></label>
+        <div class="keyRow">
+          <input type="password" id="aKey" placeholder="gsk_…" autocomplete="off" spellcheck="false">
+          <button class="btn sm" id="aKeyShow" type="button">Show</button>
+          <button class="btn hot sm" id="aKeySave" type="button">Save key</button>
+        </div>
+      </div>
+      <div class="keySaved" id="keySaved" hidden>
+        <span class="dot"></span><b>Groq key saved on this device</b><small id="aKeyMask"></small>
+        <button class="btn sm" id="aKeyChange" type="button">Change</button>
+        <button class="btn sm ghost" id="aKeyRemove" type="button">Remove</button>
+      </div>
+    </div>
+    <div class="ups">
+      <label class="up main" id="upVid"><input type="file" accept="video/*" hidden id="aVid"><span class="ic"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span><b>Interview video</b><small id="aVidName">Required</small></label>
+      <label class="up" id="upImg"><input type="file" accept="image/*" multiple hidden id="aImg"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM7 15l3-4 3 3 2-2 3 3"/></svg></span><b>Photos and posters</b><small id="aImgName">Optional · cutaway order</small></label>
+      <label class="up" id="upBgm"><input type="file" accept="audio/*" hidden id="aBgm"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12M9 18a3 3 0 11-6 0 3 3 0 016 0zm10-2a3 3 0 11-6 0 3 3 0 016 0z"/></svg></span><b>Background music</b><small id="aBgmName">Optional</small></label>
+    </div>
+    <div class="aThumbs" id="aThumbs"></div>
+    <details class="more">
+      <summary>Caption, names and facts <span class="hint">optional, makes the edit sharper</span></summary>
+      <label>Your caption or quote<textarea id="aCaption" rows="2" placeholder="The caption you'd post with this clip"></textarea></label>
+      <div class="row">
+        <label>Guest name<input type="text" id="aGuest" placeholder="Who is answering"></label>
+        <label>Host name<input type="text" id="aHost" placeholder="Who is asking"></label>
+      </div>
+      <div class="row">
+        <label>Original channel<input type="text" id="aCredit" placeholder="Podcast or news channel"></label>
+        <label>Spoken language
+          <select id="aLang"><option value="">Auto</option><option value="hi">Hindi / Hinglish</option><option value="en">English</option><option value="te">Telugu</option><option value="ta">Tamil</option><option value="ml">Malayalam</option><option value="kn">Kannada</option></select></label>
+      </div>
+      <label>Checked facts<textarea id="aFacts" rows="2" placeholder="Release date, cast, director"></textarea></label>
+    </details>
+    <button class="btn hot big" id="aNext" disabled>Next</button>
+  </div>
+
+  <div class="scr" data-s="style">
+    <h1 class="q">Which style should I edit this in?</h1>
+    <div class="styles bigSty" id="aStyles">
+      <button class="sty" data-style="red"><span class="mini red"><i class="h"></i><i class="b"></i><i class="s"></i><i class="p"></i></span><b>Red Style</b><small>Grid, red glow, info cards, 3-line headline, hero cut-out, yellow/red word pop</small></button>
+      <button class="sty" data-style="black"><span class="mini black"><i class="h"></i><i class="b"></i><i class="s"></i></span><b>Black Style</b><small>Clean podcast look, one-line headline, white subtitles, poster cutaways, end card</small></button>
+      <button class="sty" data-style="dual"><span class="mini dual"><i class="t"></i><i class="u"></i><i class="c"></i></span><b>Dual Palette (Best Edit)</b><small>Stacked panels and tall panel, hard cuts, highlight caption, red-bar names</small></button>
+    </div>
+    <button class="btn ghost" id="aBack">Back</button>
+  </div>
+
+  <div class="scr" data-s="run">
+    <div class="runGrid">
+      <div class="phoneWrap"><div class="phone mini3d"><canvas id="aCv" width="360" height="640"></canvas><div class="sheen"></div></div><div class="shadow"></div></div>
+      <div>
+        <h1 class="q" id="runTitle">Editing…</h1>
+        <ol class="steps" id="aSteps"></ol>
+        <div class="prog on" id="aProg"><i></i><span></span></div>
+        <p class="hint">Keep this tab open and in front. The video renders in real time.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="scr" data-s="done">
+    <div class="runGrid">
+      <div id="aResult" class="result"></div>
+      <div>
+        <h1 class="q">Your Short is ready</h1>
+        <div id="aNotes" class="notes"></div>
+        <div class="row"><button class="btn" id="aTweak">Fine-tune in editor</button><button class="btn hot" id="aNew">Make another</button></div>
+        <div id="aSeo"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<header class="top">
+  <div class="logo">
+    <span class="mark">F</span>
+    <span class="word">Fforfilms<em>Studio</em></span>
+  </div>
+  <div class="status" id="status"><i></i><span>Checking AI…</span></div>
+  <button class="btn" id="openAuto">Autopilot</button>
+  <button class="btn ghost" id="openSettings">Settings</button>
+</header>
+
+<main class="stage">
+  <section class="viewer">
+    <div class="phoneWrap" id="phoneWrap">
+      <div class="phone" id="phone">
+        <canvas id="cv" width="1080" height="1920"></canvas>
+        <label class="drop" id="drop">
+          <input type="file" id="videoIn" accept="video/*" hidden>
+          <span class="dropIcon"></span>
+          <b>Drop your interview clip</b>
+          <small>or tap to choose a video</small>
+        </label>
+        <div class="sheen"></div>
+      </div>
+      <div class="shadow"></div>
+    </div>
+    <div class="transport">
+      <button class="play" id="playBtn" aria-label="Play">
+        <svg viewBox="0 0 24 24" id="playIco"><path d="M7 4l13 8-13 8z"/></svg>
+      </button>
+      <span class="time" id="tCur">0:00.0</span>
+      <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Seek">
+      <span class="time" id="tDur">0:00.0</span>
+    </div>
+    <canvas id="tl" class="timeline" height="150" aria-label="Timeline"></canvas>
+  </section>
+
+  <section class="work">
+    <nav class="tabs" id="tabs">
+      <button data-tab="media" class="on"><b>1</b>Media</button>
+      <button data-tab="style"><b>2</b>Style</button>
+      <button data-tab="words"><b>3</b>Words</button>
+      <button data-tab="edit"><b>4</b>Edit</button>
+      <button data-tab="export"><b>5</b>Export</button>
+      <button data-tab="seo"><b>6</b>SEO</button>
+    </nav>
+
+    <!-- MEDIA -->
+    <div class="panel on" data-panel="media">
+      <h2>Footage and images</h2>
+      <div class="card">
+        <h3>Trim</h3>
+        <p class="hint">Cut leftover words from the previous question at the start. Cut in a silence gap.</p>
+        <div class="row">
+          <label>Start (s)<input type="number" id="trimIn" step="0.05" value="0"></label>
+          <button class="btn sm" id="setIn">Use playhead</button>
+          <label>End (s)<input type="number" id="trimOut" step="0.05" value="0"></label>
+          <button class="btn sm" id="setOut">Use playhead</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Crop the source</h3>
+        <p class="hint">Remove banners, photo strips, black bars, so only the interview remains.</p>
+        <div class="grid4">
+          <label>Top %<input type="range" id="cropT" min="0" max="40" value="0"></label>
+          <label>Bottom %<input type="range" id="cropB" min="0" max="40" value="0"></label>
+          <label>Left %<input type="range" id="cropL" min="0" max="40" value="0"></label>
+          <label>Right %<input type="range" id="cropR" min="0" max="40" value="0"></label>
+        </div>
+        <button class="btn sm" id="autoCrop">Detect black bars</button>
+      </div>
+      <div class="card">
+        <h3>Images</h3>
+        <p class="hint">Posters, stills and photos you own or were given. Order matters: cutaways map to images in this order. A transparent PNG cut-out works best as the hero.</p>
+        <label class="btn"><input type="file" id="imgIn" accept="image/*" multiple hidden>Add images</label>
+        <div id="imgList" class="imgList"></div>
+      </div>
+      <div class="card">
+        <h3>Background music</h3>
+        <label class="btn"><input type="file" id="bgmIn" accept="audio/*" hidden>Add BGM</label>
+        <span id="bgmName" class="hint"></span>
+        <label class="inline">BGM level <input type="range" id="bgmLvl" min="-12" max="12" value="0"> <output id="bgmLvlOut">0 dB</output></label>
+      </div>
+    </div>
+
+    <!-- STYLE -->
+    <div class="panel" data-panel="style">
+      <h2>Choose the style</h2>
+      <div class="styles" id="styles">
+        <button class="sty" data-style="red">
+          <span class="mini red"><i class="h"></i><i class="b"></i><i class="s"></i><i class="p"></i></span>
+          <b>Red Style</b><small>Grid, red glow, info cards, 3-line headline, hero cut-out, yellow/red word pop</small>
+        </button>
+        <button class="sty" data-style="black">
+          <span class="mini black"><i class="h"></i><i class="b"></i><i class="s"></i></span>
+          <b>Black Style</b><small>Clean podcast look, one-line headline, white subtitles, poster cutaways, end card</small>
+        </button>
+        <button class="sty" data-style="dual">
+          <span class="mini dual"><i class="t"></i><i class="u"></i><i class="c"></i></span>
+          <b>Dual Palette</b><small>Best Edit: stacked panels and tall panel, hard cuts, highlight caption, red-bar names</small>
+        </button>
+      </div>
+
+      <div class="card">
+        <h3>Text on screen</h3>
+        <label class="only red black">Headline <span class="hint">Wrap keywords in *stars*. Red: use / to break the 3 lines.</span>
+          <input type="text" id="headline" placeholder="*PRABHAS* ON WORKING / WITH *RAJAMOULI* / AGAIN"></label>
+        <label class="only dual">Topic caption <span class="hint">One sentence, sentence case, max 2 lines</span>
+          <input type="text" id="topic" placeholder="Chris Hemsworth on his admiration for SS Rajamouli"></label>
+        <div class="row">
+          <label>Guest name<input type="text" id="guestName" placeholder="As you want it shown"></label>
+          <label class="only dual">Guest role<input type="text" id="guestRole" placeholder="Actor"></label>
+        </div>
+        <div class="row">
+          <label>Host name<input type="text" id="hostName" placeholder="Optional"></label>
+          <label class="only dual">Host role<input type="text" id="hostRole" placeholder="Host"></label>
+        </div>
+        <label class="only black">Original channel credit (end card)<input type="text" id="credit" placeholder="Podcast channel name"></label>
+        <div class="row">
+          <label>Watermark corner
+            <select id="wmCorner"><option value="right">Top right</option><option value="left">Top left</option></select></label>
+          <label class="only dual">Subtitles in Dual
+            <select id="dualSubs"><option value="0">Off (house style)</option><option value="1">On</option></select></label>
+        </div>
+      </div>
+
+      <div class="card only red">
+        <h3>Info cards</h3>
+        <p class="hint">2-3 cards rotate across the video. Check release dates and cast before you add them.</p>
+        <div id="cardList" class="rows"></div>
+        <button class="btn sm" id="addCard">Add card</button>
+      </div>
+
+      <div class="card only red">
+        <h3>Hero image</h3>
+        <label>Image <select id="heroSel"></select></label>
+        <button class="btn sm" id="cutHero">Remove background (AI, in browser)</button>
+        <span class="hint" id="cutMsg"></span>
+      </div>
+
+      <div class="card only black">
+        <h3>End card</h3>
+        <div class="row">
+          <label>Length (s)<input type="number" id="endDur" value="4.5" step="0.5" min="0" max="8"></label>
+          <label>Guest photo<select id="endGuest"></select></label>
+          <label>Host photo<select id="endHost"></select></label>
+        </div>
+        <label>Call to action<input type="text" id="cta" value="COMMENT 'LINK' FOR THE FULL EPISODE"></label>
+      </div>
+
+      <div class="card">
+        <h3>Framing</h3>
+        <p class="hint">Point the crop at the face. Watch the preview while you move the sliders.</p>
+        <div id="framing"></div>
+      </div>
+    </div>
+
+    <!-- WORDS -->
+    <div class="panel" data-panel="words">
+      <h2>Transcribe and subtitle</h2>
+      <div class="card">
+        <label>Your caption or quote <span class="hint">Used to fix names and write the headline</span>
+          <textarea id="caption" rows="3" placeholder="Paste the caption you'd post with this clip"></textarea></label>
+        <div class="row">
+          <label>Spoken language
+            <select id="lang"><option value="">Auto</option><option value="hi">Hindi / Hinglish</option><option value="en">English</option><option value="te">Telugu</option><option value="ta">Tamil</option><option value="ml">Malayalam</option><option value="kn">Kannada</option></select></label>
+          <label>Subtitle script
+            <select id="script"><option value="roman">Roman (Hinglish)</option><option value="asis">As transcribed</option><option value="english">Translate to English</option></select></label>
+        </div>
+        <button class="btn hot" id="transcribe">Transcribe with Groq</button>
+        <div class="prog" id="trProg"><i></i><span></span></div>
+      </div>
+      <div class="card">
+        <div class="cardHead"><h3>Subtitle chunks</h3>
+          <span><button class="btn sm" id="addSub">Add at playhead</button><button class="btn sm" id="rechunk">Re-chunk</button></span></div>
+        <p class="hint">1-3 words each. Wrap a word in *stars* to make it a keyword (red pop in Red Style). Leave unclear words out rather than guessing.</p>
+        <div id="subList" class="rows subs"></div>
+      </div>
+    </div>
+
+    <!-- EDIT -->
+    <div class="panel" data-panel="edit">
+      <h2>Edit plan</h2>
+      <div class="card">
+        <p class="hint">AI reads the transcript and plans headline, zooms, cutaways and layout cuts the way the house style does. Everything stays editable.</p>
+        <div class="row">
+          <button class="btn hot" id="aiPlan">Plan the edit with AI</button>
+          <button class="btn" id="quickPlan">Quick plan (no AI)</button>
+        </div>
+        <div class="prog" id="planProg"><i></i><span></span></div>
+      </div>
+      <div class="card only red black">
+        <div class="cardHead"><h3>Zooms</h3><button class="btn sm" data-add="zooms">Add at playhead</button></div>
+        <p class="hint only red">Smooth punch-ins: 10-15% on questions, 25-42% on key lines.</p>
+        <p class="hint only black">Hard-cut punch-ins: alternate wide and 115-135% tight.</p>
+        <div id="zoomList" class="rows"></div>
+      </div>
+      <div class="card only red black">
+        <div class="cardHead"><h3>Cutaways</h3><button class="btn sm" data-add="cutaways">Add at playhead</button></div>
+        <div id="cutList" class="rows"></div>
+      </div>
+      <div class="card only dual">
+        <div class="cardHead"><h3>Layout cuts</h3><button class="btn sm" data-add="segments">Add at playhead</button></div>
+        <p class="hint">DUAL when the host asks or a film is named (cutaway in the bottom panel). SINGLE for the guest's answer lines. Switch every 2.5-6.5s.</p>
+        <div id="segList" class="rows"></div>
+      </div>
+      <div class="card only black dual">
+        <div class="cardHead"><h3>Name lower-thirds</h3><button class="btn sm" data-add="thirds">Add at playhead</button></div>
+        <div id="thirdList" class="rows"></div>
+      </div>
+    </div>
+
+    <!-- EXPORT -->
+    <div class="panel" data-panel="export">
+      <h2>Render the Short</h2>
+      <div class="card">
+        <div class="row">
+          <label>Quality
+            <select id="quality"><option value="16">Best (16 Mbps)</option><option value="10" selected>High (10 Mbps)</option><option value="6">Draft (6 Mbps)</option></select></label>
+          <label>Format <select id="format"></select></label>
+        </div>
+        <p class="hint">Renders 1080x1920 in real time, so a 60s Short takes about 60s. Keep this tab open and in front while it renders.</p>
+        <button class="btn hot big" id="render">Render video</button>
+        <div class="prog" id="rdProg"><i></i><span></span></div>
+        <div id="result" class="result"></div>
+      </div>
+      <div class="card">
+        <h3>Project</h3>
+        <p class="hint">Saves text, timings and settings. Media files are not inside: add them again when you load.</p>
+        <div class="row">
+          <button class="btn sm" id="saveProj">Save project</button>
+          <label class="btn sm"><input type="file" id="loadProj" accept=".json" hidden>Load project</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEO -->
+    <div class="panel" data-panel="seo">
+      <h2>Titles, description and captions</h2>
+      <div class="card">
+        <label>Checked facts <span class="hint">Release date, cast, director, event. Use the newest source.</span>
+          <textarea id="facts" rows="3" placeholder="Release: 9 Jan 2027 · Director: … · Cast: …"></textarea></label>
+        <button class="btn hot" id="seoBtn">Write SEO with AI</button>
+        <div class="prog" id="seoProg"><i></i><span></span></div>
+      </div>
+      <div id="seoOut"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="settings" hidden>
+  <form class="dialog" id="setForm">
+    <h2>Settings</h2>
+    <label>Backend URL <span class="hint">Leave empty when this page is served by the included server</span>
+      <input type="text" id="cfgBase" placeholder="https://your-server.com"></label>
+    <label>Groq API key <span class="hint">Needed on GitHub Pages. It is saved only in this browser, never in the code or the repo. Leave empty if your own server holds the key.</span>
+      <input type="password" id="cfgKey" placeholder="gsk_…" autocomplete="off"></label>
+    <div class="row">
+      <label>Chat model<input type="text" id="cfgChat" value="llama-3.3-70b-versatile"></label>
+      <label>Speech model<input type="text" id="cfgStt" value="whisper-large-v3"></label>
+    </div>
+    <div class="row end">
+      <button type="button" class="btn ghost" id="closeSettings">Cancel</button>
+      <button class="btn hot">Save</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+<video id="vid" playsinline preload="auto" hidden></video>
+<script type="module" src="app.js"></script>
+</body>
+</html>
