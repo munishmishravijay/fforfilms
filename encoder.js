@@ -1,7 +1,7 @@
 // Frame-by-frame MP4 rendering with WebCodecs (no live playback needed, so phones can't stop it).
 // Video in: decoded straight from the MP4/MOV file (mp4box.js + VideoDecoder), or by seeking a muted <video> as a fallback.
 // Video out: VideoEncoder (H.264 first) + mp4-muxer. Audio out: AudioEncoder (AAC first, then Opus).
-import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.js';
+import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.js?v=4';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const webCodecsOK = () => typeof VideoEncoder === 'function' && typeof VideoFrame === 'function';

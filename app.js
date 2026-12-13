@@ -1,7 +1,14 @@
-import { renderFrame, clipDuration, totalDuration, clearCache, parseMarks, FONTS, CAPTION_PRESETS } from './engine.js';
-import * as AI from './ai.js';
-import { analyse, segmentPerson } from './track.js';
-import { Mp4Writer, decodeFile, webCodecsOK } from './encoder.js';
+import { renderFrame, clipDuration, totalDuration, clearCache, parseMarks, FONTS, CAPTION_PRESETS } from './engine.js?v=4';
+import * as AI from './ai.js?v=4';
+// loaded only when needed, so a missing file can't freeze the whole app
+const lazy = {};
+async function need(name) {
+  if (!lazy[name]) lazy[name] = import(`./${name}.js?v=4`).catch(e => { lazy[name] = null; throw new Error(`${name}.js could not load. Upload ${name}.js${name === 'encoder' ? ' and the vendor folder' : ''} to GitHub. (${e.message || e})`); });
+  return lazy[name];
+}
+const analyse = async (...a) => (await need('track')).analyse(...a);
+const segmentPerson = async (...a) => (await need('track')).segmentPerson(...a);
+const webCodecsOK = () => typeof VideoEncoder === 'function' && typeof VideoFrame === 'function';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -598,6 +605,7 @@ async function renderFrames(onP) {
     const p = Math.min(1, t / total), el = (performance.now() - start) / 1000;
     onP?.(p, `Rendering ${Math.round(p * 100)}%` + (p > .03 ? ` · about ${Math.max(1, Math.round(el / p - el))}s left` : ''));
   };
+  const { Mp4Writer, decodeFile } = await need('encoder');
   const newWriter = async () => { const w = await Mp4Writer.create({ width: 1080, height: 1920, fps, bitrate }); onP?.(0, 'Mixing sound…'); await w.audioBuffer(await mixAudio(w.audioRate)); return w; };
   const frameAt = async (w, src, t, sw, sh) => {
     S.vid = src; S.vw = sw; S.vh = sh;
@@ -1164,7 +1172,10 @@ async function editRequest(text, pending) {
 // ======================= boot =======================
 (async () => {
   renderCaps(); setStyle(S.style); syncInputs(); refreshImages();
+  window.__ffBoot = true; document.getElementById('bootErr')?.remove();
   await checkStatus();
   welcome();
   await loadFonts(); draw();
 })();
+window.addEventListener('error', e => { if (window.__ffBoot && e.message) toast('Error: ' + e.message, true); });
+window.addEventListener('unhandledrejection', e => { if (window.__ffBoot) toast('Error: ' + (e.reason?.message || e.reason), true); });

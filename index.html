@@ -11,7 +11,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@900&family=Mukta:wght@800&family=Noto+Sans+Devanagari:wght@800&family=Oswald:wght@700&family=Playfair+Display:wght@900&family=Poppins:wght@400;500;600;700;800;900&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=4">
+<script>
+// Start-up check: if the app doesn't start, say which file is missing instead of showing a dead page
+window.__ffErrs = [];
+addEventListener('error', function (e) { var t = e.target, src = t && (t.src || t.href); window.__ffErrs.push(src ? 'Could not load ' + src.split('/').pop().split('?')[0] : (e.message || 'error')); }, true);
+addEventListener('unhandledrejection', function (e) { window.__ffErrs.push(String((e.reason && e.reason.message) || e.reason)); });
+setTimeout(async function () {
+  if (window.__ffBoot) return;
+  var files = ['app.js', 'engine.js', 'ai.js', 'encoder.js', 'track.js', 'styles.css', 'vendor/mp4-muxer.js', 'vendor/mp4box.all.min.js'], missing = [];
+  for (var f of files) { try { var r = await fetch(f + '?check=' + Date.now(), { cache: 'no-store' }); if (!r.ok) missing.push(f); } catch (e) { missing.push(f); } }
+  var d = document.createElement('div'); d.id = 'bootErr';
+  d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:90px;z-index:99;background:#d42a3c;color:#fff;padding:14px 16px;border-radius:14px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+  d.innerHTML = '<b>The app did not start.</b><br>' + (missing.length ? 'Missing on the site: <b>' + missing.join(', ') + '</b>. Upload them next to index.html (keep the vendor folder), wait a minute, then reload.' : 'All files are there, so this is an old cached copy. Close the tab and open the site again.') + (window.__ffErrs.length ? '<br><small>' + window.__ffErrs.slice(0, 3).join(' · ').replace(/</g, '&lt;') + '</small>' : '');
+  document.body.appendChild(d);
+}, 5000);
+</script>
 </head>
 <body>
 
@@ -297,7 +312,7 @@
 
 <div class="toast" id="toast"></div>
 <video id="vid" class="srcVid" playsinline webkit-playsinline preload="auto" muted></video>
-<script src="vendor/mp4box.all.min.js"></script>
-<script type="module" src="app.js"></script>
+<script src="vendor/mp4box.all.min.js?v=4"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
