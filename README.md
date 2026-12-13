@@ -5,6 +5,19 @@ It renders 1080x1920 video in the browser. Groq handles transcription (Whisper) 
 
 The site needs internet access to cdn.jsdelivr.net, storage.googleapis.com and staticimgly.com (face and cut-out models) and to Google Fonts.
 
+## Host it on GitHub (free)
+1. On github.com, create a new repository, e.g. `fforfilms-studio` (Public, so Pages is free).
+2. Click **uploading an existing file** and drag in everything inside this folder, including the `.github` folder. Commit to `main`.
+   (If `.github` doesn't upload by drag, create the file `.github/workflows/pages.yml` with **Add file > Create new file** and paste its contents.)
+3. Open **Settings > Pages**. Under *Build and deployment*, set **Source: GitHub Actions**.
+4. Open the **Actions** tab and wait for "Deploy to GitHub Pages" to turn green (about 1 minute).
+   The site is at `https://YOUR-USERNAME.github.io/fforfilms-studio/`
+5. Open the site, click **Settings**, paste your Groq key (`gsk_...`) and save. The key stays only in your browser, never in the repo.
+
+Never put your Groq key in any file you upload to GitHub. `.gitignore` already keeps `.env` out.
+
+**If AI calls fail on GitHub Pages** (for example, the browser blocks the call to Groq): import the same GitHub repo into **Vercel** (vercel.com > Add New Project > pick the repo > Deploy), add `GROQ_API_KEY` under Environment Variables, and use the Vercel link. That runs the included backend, so you don't need the key in Settings.
+
 ## Run it on your computer
 1. Install Node.js 18 or newer.
 2. Copy `.env.example` to `.env` and put your Groq key in it: `GROQ_API_KEY=gsk_...`

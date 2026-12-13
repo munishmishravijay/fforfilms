@@ -31,6 +31,7 @@
   <div class="autoTop">
     <div class="logo"><span class="mark">F</span><span class="word">Fforfilms<em>Studio</em></span></div>
     <div class="status" id="status2"><i></i><span>Checking AI…</span></div>
+    <button class="btn ghost" id="aSettings">Settings</button>
     <button class="btn ghost" id="toEditor">Manual editor</button>
   </div>
 
@@ -349,7 +350,7 @@
     <h2>Settings</h2>
     <label>Backend URL <span class="hint">Leave empty when this page is served by the included server</span>
       <input type="text" id="cfgBase" placeholder="https://your-server.com"></label>
-    <label>Groq key in browser <span class="hint">Only for testing on your own device. On a hosted site keep the key on the server.</span>
+    <label>Groq API key <span class="hint">Needed on GitHub Pages. It is saved only in this browser, never in the code or the repo. Leave empty if your own server holds the key.</span>
       <input type="password" id="cfgKey" placeholder="gsk_…" autocomplete="off"></label>
     <div class="row">
       <label>Chat model<input type="text" id="cfgChat" value="llama-3.3-70b-versatile"></label>

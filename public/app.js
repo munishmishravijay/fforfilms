@@ -630,8 +630,9 @@ async function checkStatus() {
   const h = await AI.health(); aiOK = !!(h.ok && h.hasKey);
   for (const st of [$('#status'), $('#status2')]) {
     st.classList.toggle('ok', aiOK); st.classList.toggle('off', !aiOK);
-    st.querySelector('span').textContent = aiOK ? (h.direct ? 'AI ready (browser key)' : 'AI ready') : h.ok ? 'AI off: set GROQ_API_KEY' : 'AI off: backend not found';
+    st.querySelector('span').textContent = aiOK ? (h.direct ? 'AI ready (browser key)' : 'AI ready') : h.ok ? 'AI off: set GROQ_API_KEY' : 'AI off: add Groq key in Settings';
   }
+  if (!aiOK && !h.ok && !AI.cfg.key && !checkStatus.asked) { checkStatus.asked = true; setTimeout(() => toast('No backend found. Open Settings and paste your Groq key to turn on AI.'), 1200); }
   return aiOK;
 }
 $('#openSettings').onclick = () => {
@@ -700,6 +701,7 @@ $('#aThumbs').onclick = e => { const b = e.target.closest('button'); if (b) { A.
 $('#aNext').onclick = () => screen('style');
 $('#aBack').onclick = () => screen('upload');
 $('#toEditor').onclick = () => showAuto(false);
+$('#aSettings').onclick = () => $('#openSettings').click();
 $('#openAuto').onclick = () => { pause(); showAuto(true); screen(A.video ? 'upload' : 'upload'); };
 $('#aTweak').onclick = () => { showAuto(false); $('[data-tab=edit]').click(); };
 $('#aNew').onclick = () => { A.video = null; A.images = []; A.bgm = null; autoRefresh(); screen('upload'); };
