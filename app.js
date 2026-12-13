@@ -1,6 +1,6 @@
 import { renderFrame, clipDuration, totalDuration, clearCache, parseMarks } from './engine.js';
 import * as AI from './ai.js';
-import { analyse } from './track.js';
+import { analyse, segmentPerson } from './track.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -54,15 +54,15 @@ function draw() {
 }
 
 // ---------------- audio graph ----------------
-let ac = null, voiceNode, bgmGain, recDest, bgmSrc = null;
+let ac = null, voiceNode, bgmGain, recDest, bgmSrc = null, voiceSrc = null, voiceAt = 0, voiceT0 = 0;
+vid.muted = true; // sound comes from the decoded audio track through Web Audio
 function ensureAudio() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
   ac = new AudioContext();
-  const src = ac.createMediaElementSource(vid);
   voiceNode = ac.createGain(); bgmGain = ac.createGain(); bgmGain.gain.value = 0;
   const lim = ac.createDynamicsCompressor();
   lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .003; lim.release.value = .12;
-  src.connect(voiceNode); voiceNode.connect(lim); bgmGain.connect(lim);
+  voiceNode.connect(lim); bgmGain.connect(lim);
   lim.connect(ac.destination);
   recDest = ac.createMediaStreamDestination(); lim.connect(recDest);
   voiceNode.gain.value = S.voiceGain;
@@ -105,6 +105,15 @@ function startBgm(t0) {
   if (total - fo > t0) { g.setValueAtTime(lvl(endLvl), at(total - fo)); }
   g.linearRampToValueAtTime(0.0001, at(total));
 }
+function startVoice(t0) {
+  stopVoice(); voiceT0 = t0;
+  if (!S.audioBuf || !ac) return;
+  const clip = clipDuration(S); if (t0 >= clip) return;
+  voiceSrc = ac.createBufferSource(); voiceSrc.buffer = S.audioBuf; voiceSrc.connect(voiceNode);
+  voiceAt = ac.currentTime + 0.02;
+  voiceSrc.start(voiceAt, S.trimIn + t0, clip - t0);
+}
+function stopVoice() { if (voiceSrc) { try { voiceSrc.stop(); } catch {} voiceSrc.disconnect(); voiceSrc = null; } vid.playbackRate = 1; }
 function stopBgm() { if (bgmSrc) { try { bgmSrc.stop(); } catch {} bgmSrc.disconnect(); bgmSrc = null; } if (bgmGain) { bgmGain.gain.cancelScheduledValues(0); bgmGain.gain.value = 0; } }
 
 // ---------------- playback ----------------
@@ -130,10 +139,13 @@ async function play() {
   const total = totalDuration(S), clip = clipDuration(S);
   if (T >= total - .05) T = 0;
   playing = true; setIcon();
+  if (ac.state === 'suspended') { try { await ac.resume(); } catch {} }
   if (T < clip) {
     await seekVideo(T);
+    vid.muted = true;
     try { await vid.play(); }
     catch (e) { console.warn(e); toast('The browser blocked playback. Tap play again.', true); playing = false; setIcon(); return false; }
+    startVoice(vid.currentTime - S.trimIn);
   }
   else vStart = performance.now() - (T - clip) * 1000;
   startBgm(T);
@@ -141,14 +153,20 @@ async function play() {
   return true;
 }
 function pause() {
-  playing = false; setIcon(); vid.pause(); stopBgm();
+  playing = false; setIcon(); vid.pause(); stopBgm(); stopVoice();
 }
 function loop() {
   if (!playing) return;
   const clip = clipDuration(S), total = totalDuration(S);
   if (T < clip) {
     T = vid.currentTime - S.trimIn;
+    if (voiceSrc) { // keep picture locked to the voice
+      const want = voiceT0 + Math.max(0, ac.currentTime - voiceAt), diff = T - want;
+      if (Math.abs(diff) > 0.3) vid.currentTime = S.trimIn + want;
+      else vid.playbackRate = Math.max(0.95, Math.min(1.05, 1 - diff * 0.6));
+    }
     if (T >= clip - 0.02 || vid.ended) {
+      stopVoice();
       vid.pause();
       if (total > clip) { T = clip; vStart = performance.now(); } else { T = total; draw(); return finish(); }
     }
@@ -159,7 +177,7 @@ function loop() {
   draw();
   requestAnimationFrame(loop);
 }
-function finish() { playing = false; setIcon(); stopBgm(); onEnded?.(); }
+function finish() { playing = false; setIcon(); stopBgm(); stopVoice(); onEnded?.(); }
 let onEnded = null;
 
 $('#playBtn').onclick = () => playing ? pause() : play();
@@ -250,12 +268,21 @@ function hasAlpha(img) {
   return tr > 48 * 48 * 0.08;
 }
 async function makeImage(blob, name) {
-  const url = URL.createObjectURL(blob), img = new Image(); img.src = url; await img.decode();
+  let url = URL.createObjectURL(blob), img = new Image(); img.src = url;
+  try { await img.decode(); }
+  catch {
+    // fallback: decode through ImageBitmap and re-encode as PNG
+    const bmp = await createImageBitmap(blob);
+    const c = document.createElement('canvas'), k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const png = await new Promise(r => c.toBlob(r, 'image/png'));
+    URL.revokeObjectURL(url); url = URL.createObjectURL(png); img = new Image(); img.src = url; await img.decode();
+  }
   return { id: 'i' + (++imgSeq), name, img, url, cut: hasAlpha(img) };
 }
 async function addImages(files) {
   for (const f of files) {
-    try { S.images.push(await makeImage(f, f.name)); } catch { toast('Could not open ' + f.name, true); }
+    try { S.images.push(await makeImage(f, f.name)); } catch { toast(`Could not open ${f.name}. Use a JPG, PNG or WebP photo (HEIC is not supported in browsers).`, true); }
   }
   if (!S.heroId && S.images.length) S.heroId = (S.images.find(i => i.cut) || S.images[0]).id;
   refreshImages();
@@ -287,10 +314,19 @@ $('#endGuest').onchange = e => { S.endGuest = e.target.value || null; requestDra
 $('#endHost').onchange = e => { S.endHost = e.target.value || null; requestDraw(); };
 
 async function cutOut(item, onMsg) {
-  const mod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm');
-  const remove = mod.removeBackground || mod.default;
-  const src = await (await fetch(item.url)).blob();
-  const out = await remove(src, { proxyToWorker: false, model: 'medium', progress: (k, cur, tot) => onMsg?.(`${k} ${tot ? Math.round(cur / tot * 100) + '%' : ''}`) });
+  let out = null, firstErr = null;
+  const phone = matchMedia('(pointer: coarse)').matches;
+  try {
+    const mod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm');
+    const remove = mod.removeBackground || mod.default;
+    const src = await (await fetch(item.url)).blob();
+    out = await remove(src, { proxyToWorker: false, model: phone ? 'small' : 'medium', progress: (k, cur, tot) => onMsg?.(`${k} ${tot ? Math.round(cur / tot * 100) + '%' : ''}`) });
+  } catch (e) { firstErr = e; console.warn('imgly failed', e); }
+  if (!out) {
+    onMsg?.('Trying the light person cut-out…');
+    try { out = await segmentPerson(item.img); }
+    catch (e) { throw new Error(`cut-out failed (${(firstErr?.message || firstErr || '').toString().slice(0, 80)} / ${String(e.message || e).slice(0, 80)})`); }
+  }
   const fresh = await makeImage(out, item.name.replace(/\.\w+$/, '') + '-cutout.png');
   fresh.cut = true;
   const i = S.images.indexOf(item); S.images.splice(i + 1, 0, fresh);
@@ -799,7 +835,7 @@ async function runAuto(style) {
       const total = tr.prim.length;
       if (tr.found < total * 0.15) { S.track = null; note('No clear face was found, so the framing stays centred. Adjust it in the editor if needed.', true); step('faces', 'done', 'No face found'); }
       else { S.track = tr; step('faces', 'done', `${tr.cuts.length} camera cut${tr.cuts.length === 1 ? '' : 's'}`); }
-    } catch (e) { console.warn(e); S.track = null; step('faces', 'skip', 'Face model unavailable'); note('Face tracking could not load, so framing is centred.', true); }
+    } catch (e) { console.warn(e); S.track = null; step('faces', 'skip', 'Face model unavailable'); note('Face tracking could not run, so framing is centred. Reason: ' + String(e?.message || e).slice(0, 160), true); }
 
     // 4. words
     if (aiOK) {
@@ -858,7 +894,7 @@ async function runAuto(style) {
           if (S.endHost === it.id) S.endHost = fresh.id;
         }
         clearCache('hero'); refreshImages(); step('cut', 'done', `${need.length} photo${need.length > 1 ? 's' : ''}`);
-      } catch (e) { console.warn(e); step('cut', 'skip', 'Used photos as they are'); note('Background removal could not run, so photos are used as they are.', true); }
+      } catch (e) { console.warn(e); step('cut', 'skip', 'Used photos as they are'); note('Background removal could not run, so photos are used as they are. Reason: ' + String(e?.message || e).slice(0, 200), true); }
     } else step('cut', 'skip', style === 'dual' ? 'Not needed' : toCut.some(Boolean) ? 'Already cut out' : 'No photos');
     if (style === 'red' && !S.heroId) note('No photo was given for the bottom hero area. Add one and re-render for the full Red Style look.', true);
     if (S.images.length) note(`Images were placed in upload order${style === 'black' && S.endGuest ? ' (first person photo = guest, second = host on the end card)' : ''}. Swap them in the editor if needed.`);
@@ -866,7 +902,17 @@ async function runAuto(style) {
 
     // 8. render
     step('render', 'run');
-    const out = await runRender(aprog);
+    let out;
+    try { out = await runRender(aprog); }
+    catch (e) {
+      // a phone may still want a fresh tap: wait for one instead of failing
+      console.warn(e); step('render', 'run', 'Tap the button');
+      aprog(0, 'Tap “Start rendering” to continue');
+      out = await new Promise((res, rej) => {
+        const b = $('#aTapRender'); b.hidden = false;
+        b.onclick = async () => { b.hidden = true; ensureAudio(); try { res(await runRender(aprog)); } catch (err) { rej(err); } };
+      });
+    }
     step('render', 'done', out.ext.toUpperCase());
     if (!out.h264) note('This browser saved the video without H.264. Use desktop Chrome or Edge for an Instagram-ready MP4.', true);
 
