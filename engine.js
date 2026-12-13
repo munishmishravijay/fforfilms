@@ -77,7 +77,92 @@ export function parseMarks(str) {
   return out;
 }
 
-function font(weight, size, fam = 'Poppins') { return `${weight} ${size}px ${fam}, sans-serif`; }
+function font(weight, size, fam = 'Poppins') { return `${weight} ${size}px "${fam}", sans-serif`; }
+
+// ---------- fonts + caption styles ----------
+export const FONTS = { 'Poppins': 800, 'Montserrat': 900, 'Anton': 400, 'Bebas Neue': 400, 'Oswald': 700, 'Bangers': 400, 'Archivo Black': 400,
+  'Mukta': 800, 'Noto Sans Devanagari': 800, 'Playfair Display': 900, 'Inter': 800 };
+export const CAPTION_PRESETS = {
+  house: 'House (style default)', pop: 'Word pop', outline: 'Bold outline', box: 'Karaoke box', neon: 'Neon glow', bar: 'Dark bar', minimal: 'Clean minimal',
+};
+const capDefaults = { red: { preset: 'pop', y: 1135, size: 92, font: 'Poppins', weight: 800, upper: true },
+  black: { preset: 'minimal', y: 1290, size: 50, font: 'Poppins', weight: 600, upper: false },
+  dual: { preset: 'minimal', y: 1360, size: 46, font: 'Poppins', weight: 600, upper: false } };
+
+function capConfig(S) {
+  const d = capDefaults[S.style] || capDefaults.red, u = S.cap || {};
+  const preset = !u.preset || u.preset === 'house' ? d.preset : u.preset;
+  const fam = u.font && u.font !== 'auto' ? u.font : d.font;
+  const weight = u.font && u.font !== 'auto' ? FONTS[fam] || 800 : (preset === d.preset ? d.weight : (preset === 'minimal' ? 600 : 800));
+  let size = d.size;
+  if (preset !== d.preset) size = preset === 'minimal' ? 54 : preset === 'bar' ? 60 : 84;
+  size *= u.scale || 1;
+  const upper = u.upper === 'on' ? true : u.upper === 'off' ? false : (preset === d.preset ? d.upper : !['minimal', 'bar'].includes(preset));
+  return { preset, fam, weight, size, upper, y: d.y + (+u.dy || 0), accent: u.accent || '#ffe400', kw: u.kwColor || '#ff2d2d' };
+}
+
+function lum(hex) { const n = parseInt(String(hex).replace('#', ''), 16); return ((n >> 16) * .299 + ((n >> 8) & 255) * .587 + (n & 255) * .114) / 255; }
+
+function captions(c, S, t) {
+  const ch = activeChunk(S.subs, t); if (!ch || !ch.words.length) return;
+  const k = capConfig(S);
+  const words = ch.words.map(w => ({ ...w, t: k.upper ? w.t.toUpperCase() : w.t }));
+  let size = k.size; c.font = font(k.weight, size, k.fam);
+  const sp = () => c.measureText(' ').width;
+  const total = () => words.reduce((a, w) => a + c.measureText(w.t).width, 0) + sp() * (words.length - 1);
+  while (total() > 980 && size > 24) { size -= 2; c.font = font(k.weight, size, k.fam); }
+  let ai = 0; words.forEach((w, i) => { if (t >= w.s) ai = i; });
+  const fade = clamp((t - ch.start) / .1, 0, 1);
+  const tw = total(); let x = (W - tw) / 2; const cy = k.y;
+  c.save(); c.textBaseline = 'middle'; c.lineJoin = 'round';
+  if (k.preset === 'bar') {
+    const ph = size * 1.5; rr(c, x - 28, cy - ph / 2, tw + 56, ph, 18);
+    c.globalAlpha = .72 * fade; c.fillStyle = '#000'; c.fill(); c.globalAlpha = 1;
+  }
+  if (k.preset === 'minimal') {
+    c.globalAlpha = fade; c.translate(540, cy); c.scale(.96 + .04 * fade, .96 + .04 * fade); c.translate(-540, -cy);
+  }
+  words.forEach((w, i) => {
+    const ww = c.measureText(w.t).width, active = i === ai;
+    let col = '#fff';
+    c.save(); c.translate(x + ww / 2, cy);
+    if (k.preset === 'pop') {
+      const pop = active ? 1 + .18 * (1 - clamp((t - w.s) / .09, 0, 1)) : 1; c.scale(pop, pop);
+      c.lineWidth = size * .13; c.strokeStyle = '#000'; c.strokeText(w.t, -ww / 2, 0);
+      col = w.kw ? k.kw : active ? k.accent : '#fff';
+    } else if (k.preset === 'outline') {
+      c.lineWidth = size * .16; c.strokeStyle = '#000'; c.strokeText(w.t, -ww / 2, 0);
+      col = w.kw ? k.kw : active ? k.accent : '#fff';
+    } else if (k.preset === 'box') {
+      if (active) {
+        const grow = 1 + .08 * (1 - clamp((t - w.s) / .12, 0, 1));
+        c.scale(grow, grow); rr(c, -ww / 2 - 16, -size * .62, ww + 32, size * 1.24, 14);
+        c.fillStyle = w.kw ? k.kw : k.accent; c.fill();
+        col = lum(w.kw ? k.kw : k.accent) > .6 ? '#000' : '#fff';
+      } else { c.shadowColor = 'rgba(0,0,0,.85)'; c.shadowBlur = 12; col = '#fff'; }
+    } else if (k.preset === 'neon') {
+      c.shadowColor = w.kw ? k.kw : k.accent; c.shadowBlur = active ? 34 : 18;
+      col = active ? k.accent : '#fff';
+      c.fillStyle = col; c.fillText(w.t, -ww / 2, 0);
+    } else if (k.preset === 'bar') {
+      col = w.kw ? k.kw : active ? k.accent : '#fff';
+    } else { // minimal
+      c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 14; c.shadowOffsetY = 2; col = '#fff';
+    }
+    c.fillStyle = col; c.fillText(w.t, -ww / 2, 0);
+    c.restore();
+    x += ww + sp();
+  });
+  c.restore();
+}
+
+function progressBar(c, S, t, y) {
+  if (!S.pbar) return;
+  const p = clamp(t / Math.max(.1, totalDuration(S)), 0, 1);
+  c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(0, y, W, 10);
+  c.fillStyle = (S.cap && S.cap.accent) || '#ffe400'; c.fillRect(0, y, W * p, 10);
+}
+function hlFont(S, defFam, defW) { const f = S.hlFont && S.hlFont !== 'auto' ? S.hlFont : defFam; return [f, f === defFam ? defW : FONTS[f] || 800]; }
 
 function fitSize(c, text, weight, size, maxW, fam, spacing = 0) {
   let s = size;
@@ -225,7 +310,7 @@ function drawRed(c, S, t, dur) {
   }
 
   // headline (3 lines)
-  headlineRed(c, S.headline || '');
+  headlineRed(c, S.headline || '', S);
 
   // clip box
   c.save(); rr(c, box.x, box.y, box.w, box.h, box.r); c.clip();
@@ -250,8 +335,8 @@ function drawRed(c, S, t, dur) {
   watermark(c, box, S.wm || 'right', 32);
 
   // subtitles: word pop
-  const ch = activeChunk(S.subs, t);
-  if (ch) subsRed(c, ch, t);
+  progressBar(c, S, t, box.y + box.h + 4);
+  if (!S._noSubs) captions(c, S, t);
 }
 
 function infoCard(c, card, alpha) {
@@ -286,12 +371,13 @@ function wrapWords(c, words, maxW, maxLines) {
   return lines;
 }
 
-function headlineRed(c, raw) {
+function headlineRed(c, raw, S) {
   if (!raw.trim()) return;
   let size = 66, lines;
+  const [hf, hw] = hlFont(S, 'Poppins', 700);
   const parts = raw.toUpperCase().split('/').map(s => parseMarks(s.trim())).filter(l => l.length);
   for (; size >= 40; size -= 2) {
-    c.font = font(700, size);
+    c.font = font(hw, size, hf);
     lines = parts.length > 1 ? parts : wrapWords(c, parts[0] || [], 1030, 3);
     const widest = Math.max(...lines.map(l => c.measureText(l.map(w => w.t).join(' ')).width));
     if (widest <= 1040 && lines.length <= 3) break;
@@ -340,7 +426,7 @@ function subsRed(c, ch, t) {
 function drawBlack(c, S, t, dur) {
   const L = LAYOUT.black, box = L.box;
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-  headlineBlack(c, S.headline || '');
+  headlineBlack(c, S.headline || '', S);
 
   c.save(); rr(c, box.x, box.y, box.w, box.h, box.r); c.clip();
   const zf = zoomAt(S, t, true);
@@ -358,16 +444,17 @@ function drawBlack(c, S, t, dur) {
 
   for (const th of S.thirds || []) arrowName(c, S, th, t, box);
 
-  const ch = activeChunk(S.subs, t);
-  if (ch) subsPlain(c, ch, t, 1290, 50);
+  progressBar(c, S, t, box.y + box.h + 10);
+  if (!S._noSubs) captions(c, S, t);
 }
 
-function headlineBlack(c, raw) {
+function headlineBlack(c, raw, S) {
   if (!raw.trim()) return;
   const words = parseMarks(raw.toUpperCase().replace(/\s*\/\s*/g, ' '));
   const text = words.map(w => w.t).join(' ');
-  const size = fitSize(c, text, 400, 84, 900, 'Anton');
-  c.save(); c.font = font(400, size, 'Anton'); c.textBaseline = 'top';
+  const [hf, hw] = hlFont(S, 'Anton', 400);
+  const size = fitSize(c, text, hw, 84, 900, hf);
+  c.save(); c.font = font(hw, size, hf); c.textBaseline = 'top';
   c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
   const sp = c.measureText(' ').width;
   const total = words.reduce((a, w) => a + c.measureText(w.t).width, 0) + sp * (words.length - 1);
@@ -539,9 +626,10 @@ function drawDual(c, S, t) {
     redBarName(c, nameFor(S, th.who), th.who === 'host' ? S.hostRole : S.guestRole, 105, y, lt);
   }
 
-  if (S.dualSubs) { const ch = activeChunk(S.subs, t); if (ch) subsPlain(c, ch, t, 1360, 46); }
+  if (S.dualSubs && !S._noSubs) captions(c, S, t);
+  progressBar(c, S, t, 1835);
 
-  topicCaption(c, S.topic || '', t);
+  topicCaption(c, S.topic || '', t, S);
 }
 
 function redBarName(c, name, role, x, y, lt) {
@@ -562,9 +650,10 @@ function redBarName(c, name, role, x, y, lt) {
   c.restore();
 }
 
-function topicCaption(c, text, t) {
+function topicCaption(c, text, t, S) {
   if (!text.trim()) return;
-  c.save(); c.font = font(600, 40); c.textBaseline = 'top';
+  const [hf, hw] = hlFont(S, 'Poppins', 600);
+  c.save(); c.font = font(hw, 40, hf); c.textBaseline = 'top';
   const lines = wrapWords(c, text.split(/\s+/).map(t => ({ t })), 860, 2).map(l => l.map(w => w.t).join(' '));
   const p = easeOut((t - .1) / .25), ta = clamp((t - .35) / .1, 0, 1);
   lines.forEach((ln, i) => {
@@ -582,7 +671,8 @@ export function totalDuration(S) {
   return d + (S.style === 'black' && S.endDur > 0 && d > 0 ? +S.endDur : 0);
 }
 
-export function renderFrame(c, S, t) {
+export function renderFrame(c, S, t, opts = {}) {
+  S._noSubs = !!opts.noSubs;
   const dur = clipDuration(S);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);

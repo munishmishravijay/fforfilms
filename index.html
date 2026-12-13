@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1f1e1c" media="(prefers-color-scheme: dark)">
+<title>Fforfilms Studio</title>
+<meta name="description" content="Fforfilms Studio: send an interview clip and photos, pick Red, Black or Dual Palette, and get a finished vertical Short with captions, zooms, cutaways, music and SEO.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23d42a3c%22/%3E%3Ctext x=%2232%22 y=%2246%22 font-size=%2238%22 font-family=%22Georgia,serif%22 text-anchor=%22middle%22 fill=%22white%22%3EF%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@900&family=Mukta:wght@800&family=Noto+Sans+Devanagari:wght@800&family=Oswald:wght@700&family=Playfair+Display:wght@900&family=Poppins:wght@400;500;600;700;800;900&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <button class="brand" id="newChat" title="New Short"><span class="mark">F</span><span class="name">Fforfilms Studio</span></button>
+  <span class="status" id="status"><i></i><span>Checking…</span></span>
+  <button class="icon" id="openEditor" title="Open editor" aria-label="Open editor">
+    <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  <button class="icon" id="openSettings" title="Settings" aria-label="Settings">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+</header>
+
+<main class="chat" id="chat">
+  <div class="thread" id="thread"></div>
+</main>
+
+<form class="composer" id="composer" autocomplete="off">
+  <div class="atts" id="atts"></div>
+  <div class="box">
+    <button type="button" class="icon plus" id="plusBtn" aria-label="Attach"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <textarea id="msg" rows="1" placeholder="Message, or attach with +"></textarea>
+    <button class="send" id="sendBtn" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </div>
+  <div class="menu" id="plusMenu" hidden>
+    <label><input type="file" id="cVid" accept="video/*" hidden><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Interview video</label>
+    <label><input type="file" id="cImg" accept="image/*" multiple hidden><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>Photos and posters</label>
+    <label><input type="file" id="cBgm" accept="audio/*" hidden><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Background music</label>
+  </div>
+</form>
+
+<!-- ======================= EDITOR SHEET ======================= -->
+<section class="sheet" id="editor" hidden>
+  <div class="sheetTop">
+    <button class="btn ghost sm" id="closeEditor">Done</button>
+    <b>Editor</b>
+    <button class="btn hot sm" id="sheetRender">Render</button>
+  </div>
+  <div class="stage">
+    <section class="viewer">
+      <div class="phone" id="phone">
+        <canvas id="cv" width="1080" height="1920"></canvas>
+        <label class="drop" id="drop"><input type="file" id="videoIn" accept="video/*" hidden><b>Add the interview clip</b><small>Tap to choose a video</small></label>
+      </div>
+      <div class="transport">
+        <button class="play" id="playBtn" aria-label="Play"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4l13 8-13 8z"/></svg></button>
+        <span class="time" id="tCur">0:00.0</span>
+        <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Seek">
+        <span class="time" id="tDur">0:00.0</span>
+      </div>
+      <canvas id="tl" class="timeline" height="130" aria-label="Timeline"></canvas>
+    </section>
+
+    <section class="work">
+      <nav class="tabs" id="tabs">
+        <button data-tab="media" class="on">Media</button>
+        <button data-tab="style">Style</button>
+        <button data-tab="caps">Captions</button>
+        <button data-tab="words">Words</button>
+        <button data-tab="edit">Edit</button>
+        <button data-tab="export">Export</button>
+        <button data-tab="seo">SEO</button>
+      </nav>
+
+      <div class="panel on" data-panel="media">
+        <div class="card">
+          <h3>Trim</h3>
+          <p class="hint">Cut leftover words at the start. Cut in a silence gap.</p>
+          <div class="row">
+            <label>Start (s)<input type="number" id="trimIn" step="0.05" value="0"></label>
+            <button class="btn sm" id="setIn">Use playhead</button>
+            <label>End (s)<input type="number" id="trimOut" step="0.05" value="0"></label>
+            <button class="btn sm" id="setOut">Use playhead</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Crop the source</h3>
+          <p class="hint">Remove banners, photo strips and black bars.</p>
+          <div class="grid4">
+            <label>Top %<input type="range" id="cropT" min="0" max="40" value="0"></label>
+            <label>Bottom %<input type="range" id="cropB" min="0" max="40" value="0"></label>
+            <label>Left %<input type="range" id="cropL" min="0" max="40" value="0"></label>
+            <label>Right %<input type="range" id="cropR" min="0" max="40" value="0"></label>
+          </div>
+          <button class="btn sm" id="autoCrop">Detect black bars</button>
+        </div>
+        <div class="card">
+          <h3>Images</h3>
+          <p class="hint">Cutaways use images in this order. A transparent PNG works best as the hero.</p>
+          <label class="btn sm"><input type="file" id="imgIn" accept="image/*" multiple hidden>Add images</label>
+          <div id="imgList" class="imgList"></div>
+        </div>
+        <div class="card">
+          <h3>Background music</h3>
+          <label class="btn sm"><input type="file" id="bgmIn" accept="audio/*" hidden>Add music</label>
+          <span id="bgmName" class="hint"></span>
+          <label class="inline">Level <input type="range" id="bgmLvl" min="-12" max="12" value="0"> <output id="bgmLvlOut">0 dB</output></label>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="style">
+        <div class="styles" id="styles">
+          <button class="sty" data-style="red"><span class="mini red"><i class="h"></i><i class="b"></i><i class="s"></i><i class="p"></i></span><b>Red</b></button>
+          <button class="sty" data-style="black"><span class="mini black"><i class="h"></i><i class="b"></i><i class="s"></i></span><b>Black</b></button>
+          <button class="sty" data-style="dual"><span class="mini dual"><i class="t"></i><i class="u"></i><i class="c"></i></span><b>Dual Palette</b></button>
+        </div>
+        <div class="card">
+          <h3>Text on screen</h3>
+          <label class="only red black">Headline <span class="hint">*stars* = keyword colour. Red: / breaks the 3 lines.</span>
+            <input type="text" id="headline" placeholder="*PRABHAS* ON WORKING / WITH *RAJAMOULI* / AGAIN"></label>
+          <label class="only dual">Topic caption<input type="text" id="topic" placeholder="Guest on his admiration for…"></label>
+          <div class="row">
+            <label>Guest name<input type="text" id="guestName"></label>
+            <label class="only dual">Guest role<input type="text" id="guestRole" placeholder="Actor"></label>
+          </div>
+          <div class="row">
+            <label>Host name<input type="text" id="hostName"></label>
+            <label class="only dual">Host role<input type="text" id="hostRole" placeholder="Host"></label>
+          </div>
+          <label class="only black">Original channel (end card)<input type="text" id="credit"></label>
+          <label>Watermark corner<select id="wmCorner"><option value="right">Top right</option><option value="left">Top left</option></select></label>
+        </div>
+        <div class="card only red">
+          <h3>Info cards</h3>
+          <div id="cardList" class="rows"></div>
+          <button class="btn sm" id="addCard">Add card</button>
+        </div>
+        <div class="card only red">
+          <h3>Hero image</h3>
+          <label>Image <select id="heroSel"></select></label>
+          <button class="btn sm" id="cutHero">Remove background</button>
+          <span class="hint" id="cutMsg"></span>
+        </div>
+        <div class="card only black">
+          <h3>End card</h3>
+          <div class="row">
+            <label>Length (s)<input type="number" id="endDur" value="4.5" step="0.5" min="0" max="8"></label>
+            <label>Guest photo<select id="endGuest"></select></label>
+            <label>Host photo<select id="endHost"></select></label>
+          </div>
+          <label>Call to action<input type="text" id="cta" value="COMMENT 'LINK' FOR THE FULL EPISODE"></label>
+        </div>
+        <div class="card">
+          <h3>Framing</h3>
+          <p class="hint">Used when no face is found. Watch the preview while you move them.</p>
+          <label class="inline"><input type="checkbox" id="autoFrame" checked> Follow faces automatically</label>
+          <div id="framing"></div>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="caps">
+        <div class="card">
+          <h3>Caption style</h3>
+          <div class="capGrid" id="capPresets"></div>
+        </div>
+        <div class="card">
+          <div class="row">
+            <label>Font<select id="capFont"></select></label>
+            <label>Capitals<select id="capUpper"><option value="auto">Auto</option><option value="on">ALL CAPS</option><option value="off">As spoken</option></select></label>
+            <label>Words per caption<select id="capWords"><option value="3">Up to 3</option><option value="2">Up to 2</option><option value="1">One word</option></select></label>
+          </div>
+          <label class="inline">Size <input type="range" id="capScale" min="0.6" max="1.6" step="0.05" value="1"><output id="capScaleOut">100%</output></label>
+          <label class="inline">Position <input type="range" id="capDy" min="-500" max="300" step="10" value="0"><output id="capDyOut">Default</output></label>
+          <div class="row colors">
+            <label>Highlight<input type="color" id="capAccent" value="#ffe400"></label>
+            <label>Keywords<input type="color" id="capKw" value="#ff2d2d"></label>
+            <div class="swatches" id="swatches"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>More</h3>
+          <div class="row">
+            <label>Headline font<select id="hlFont"></select></label>
+            <label class="only dual">Word captions in Dual<select id="dualSubs"><option value="0">Off (house style)</option><option value="1">On</option></select></label>
+          </div>
+          <label class="inline"><input type="checkbox" id="pbar"> Progress bar</label>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="words">
+        <div class="card">
+          <label>Caption or quote <span class="hint">Fixes names and shapes the headline</span>
+            <textarea id="caption" rows="3"></textarea></label>
+          <div class="row">
+            <label>Spoken language
+              <select id="lang"><option value="">Auto</option><option value="hi">Hindi / Hinglish</option><option value="en">English</option><option value="te">Telugu</option><option value="ta">Tamil</option><option value="ml">Malayalam</option><option value="kn">Kannada</option></select></label>
+            <label>Subtitle script
+              <select id="script"><option value="roman">Roman (Hinglish)</option><option value="asis">As transcribed</option><option value="english">Translate to English</option></select></label>
+          </div>
+          <button class="btn hot" id="transcribe">Transcribe</button>
+          <div class="prog" id="trProg"><i></i><span></span></div>
+        </div>
+        <div class="card">
+          <div class="cardHead"><h3>Subtitles</h3>
+            <span><button class="btn sm" id="addSub">Add at playhead</button><button class="btn sm" id="rechunk">Re-split</button></span></div>
+          <p class="hint">*word* marks a keyword. Leave unclear words out rather than guessing.</p>
+          <div id="subList" class="rows subs"></div>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="edit">
+        <div class="card">
+          <div class="row">
+            <button class="btn hot" id="aiPlan">Plan with AI</button>
+            <button class="btn" id="quickPlan">Quick plan</button>
+          </div>
+          <div class="prog" id="planProg"><i></i><span></span></div>
+        </div>
+        <div class="card only red black">
+          <div class="cardHead"><h3>Zooms</h3><button class="btn sm" data-add="zooms">Add</button></div>
+          <div id="zoomList" class="rows"></div>
+        </div>
+        <div class="card only red black">
+          <div class="cardHead"><h3>Cutaways</h3><button class="btn sm" data-add="cutaways">Add</button></div>
+          <div id="cutList" class="rows"></div>
+        </div>
+        <div class="card only dual">
+          <div class="cardHead"><h3>Layout cuts</h3><button class="btn sm" data-add="segments">Add</button></div>
+          <div id="segList" class="rows"></div>
+        </div>
+        <div class="card only black dual">
+          <div class="cardHead"><h3>Name lower-thirds</h3><button class="btn sm" data-add="thirds">Add</button></div>
+          <div id="thirdList" class="rows"></div>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="export">
+        <div class="card">
+          <div class="row">
+            <label>Quality<select id="quality"><option value="16">Best (16 Mbps)</option><option value="10" selected>High (10 Mbps)</option><option value="6">Small (6 Mbps)</option></select></label>
+            <label>Method<select id="renderMode"><option value="frames">Frame by frame (best)</option><option value="live">Live recording (old browsers)</option></select></label>
+          </div>
+          <button class="btn hot big" id="render">Render video</button>
+          <div class="prog" id="rdProg"><i></i><span></span></div>
+          <div id="result" class="result"></div>
+        </div>
+        <div class="card">
+          <h3>Thumbnail and subtitles</h3>
+          <div class="row">
+            <button class="btn sm" id="thumbBtn">Make thumbnail</button>
+            <button class="btn sm" id="srtBtn">Download subtitles (.srt)</button>
+          </div>
+          <div id="thumbOut"></div>
+        </div>
+        <div class="card">
+          <h3>Project</h3>
+          <div class="row">
+            <button class="btn sm" id="saveProj">Save project</button>
+            <label class="btn sm"><input type="file" id="loadProj" accept=".json" hidden>Load project</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="seo">
+        <div class="card">
+          <label>Checked facts<textarea id="facts" rows="3" placeholder="Release date, cast, director"></textarea></label>
+          <button class="btn hot" id="seoBtn">Write SEO</button>
+          <div class="prog" id="seoProg"><i></i><span></span></div>
+        </div>
+        <div id="seoOut"></div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<div class="modal" id="settings" hidden>
+  <form class="dialog" id="setForm">
+    <h2>Settings</h2>
+    <label>Groq API key <span class="hint">Saved only in this browser on this device. Free key at console.groq.com/keys</span>
+      <input type="password" id="cfgKey" placeholder="gsk_…" autocomplete="off" spellcheck="false"></label>
+    <label>Backend URL <span class="hint">Only if you run the included server somewhere else. Leave empty on GitHub Pages.</span>
+      <input type="text" id="cfgBase" placeholder="https://your-server.com"></label>
+    <div class="row">
+      <label>Chat model<input type="text" id="cfgChat" value="llama-3.3-70b-versatile"></label>
+      <label>Speech model<input type="text" id="cfgStt" value="whisper-large-v3"></label>
+    </div>
+    <div class="row end">
+      <button type="button" class="btn ghost" id="removeKey">Remove key</button>
+      <button type="button" class="btn ghost" id="closeSettings">Cancel</button>
+      <button class="btn hot">Save</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+<video id="vid" class="srcVid" playsinline webkit-playsinline preload="auto" muted></video>
+<script src="vendor/mp4box.all.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

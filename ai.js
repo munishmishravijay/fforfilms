@@ -293,7 +293,8 @@ export function quickPlan(S, sents) {
 // ---------- SEO ----------
 export async function writeSEO(S, transcript) {
   const sys = `You write SEO for Fforfilms, a Pan-India cinema (Tollywood/Bollywood) YouTube Shorts + Instagram Reels channel.
-Return JSON {"ytTitle":"","ytDescription":"","igCaption":"","thumbPrompt":""}.
+Return JSON {"ytTitle":"","ytDescription":"","igCaption":"","thumbPrompt":"","thumbHook":""}.
+- thumbHook: 2-4 word hook for the thumbnail, ALL CAPS, one keyword wrapped in *stars* (e.g. "HIS *FIRST* LOVE").
 - ytTitle: under 70 chars, star/film names in the first 40 chars, ends with #Shorts.
 - ytDescription: start with a short quote hook from the clip. Then ALWAYS a 3-5 sentence paragraph in plain English describing what happens in the video: context, who is speaking (use the names given; if none, say "a member of the team" - never identify people by face), who they talk about, where/when (event, film, occasion), what they said in their own words, and why it matters. Use only the transcript and the checked facts. Then a facts block (release/cast/director only if given), a CTA comment question, "Subscribe to Fforfilms", and 8-10 hashtags including #fforfilms.
 - igCaption: quote as the first line, facts, CTA, "Follow @fforfilms for daily Pan-India cinema updates", 12-15 hashtags including #fforfilms #ReelsInstagram.
@@ -322,3 +323,25 @@ export function autoTrim(words, cuts, clipStart, clipEnd) {
   return { start, end, dropped: words.slice(0, i).map(w => w.t).join(' ') };
 }
 export function isPosterName(name) { return /poster|still|film|movie|first ?look|title|teaser|trailer|banner|cover/i.test(name); }
+
+// ---------- chat edits: "make the headline shorter", "no zoom at start", "use neon captions" ----------
+export async function aiEdit(state, instruction, sents, images) {
+  const sys = `You are the editor inside Fforfilms Studio, a Shorts editor for an Indian cinema channel. The user asks for changes to the current edit.
+You get the current edit as JSON. Return JSON {"reply":"one or two short sentences telling the user what you changed (or answering their question)","changes":{...}}.
+"changes" holds ONLY the keys you change, with their complete new value. Editable keys:
+- style: "red" | "black" | "dual"
+- headline (Red: 3 lines split with " / ", ALL CAPS; Black: one line; *stars* mark keywords), topic (Dual caption, sentence case)
+- guestName, guestRole, hostName, hostRole, credit, cta, wm ("right"|"left")
+- cards: [{label,text}] (Red info cards; only facts the user gave)
+- zooms: [{start,end,scale(1-1.5),fx(0.2-0.8)}], cutaways: [{start,end,img}] (img = image index), segments: [{start,end,layout:"dual"|"single",bottom:"host"|"cutaway",img}], thirds: [{who:"guest"|"host",at}]
+- cap: {preset:"house"|"pop"|"outline"|"box"|"neon"|"bar"|"minimal", font:"auto"|"Poppins"|"Montserrat"|"Anton"|"Bebas Neue"|"Oswald"|"Bangers"|"Archivo Black"|"Mukta"|"Noto Sans Devanagari"|"Playfair Display"|"Inter", scale(0.6-1.6), dy(-500..300 pixels, negative = higher), upper:"auto"|"on"|"off", accent:"#rrggbb", kwColor:"#rrggbb", words(1-3 words per caption)}
+- hlFont: "auto" or one of the fonts above
+- pbar: true|false (progress bar), dualSubs: true|false
+- bgmLvl (-12..12 dB), endDur (0-8 s)
+- trimIn, trimOut (seconds in the source video)
+- fixWords: [{"from":"wrong","to":"right"}] to correct words in the subtitles
+Times are seconds from the start of the edit. Never invent facts. If the request is unclear, change nothing and ask in "reply".`;
+  const user = JSON.stringify({ instruction, current: state, images: images.map((im, i) => `${i}: ${im.name}`), transcript: sents.map(x => `[${Math.round(x.s * 10) / 10}-${Math.round(x.e * 10) / 10}] ${x.text}`).join('\n').slice(0, 6000) });
+  const j = await chatJSON(sys, user, { temperature: 0.2 });
+  return { reply: String(j.reply || 'Done.'), changes: j.changes && typeof j.changes === 'object' ? j.changes : {} };
+}
